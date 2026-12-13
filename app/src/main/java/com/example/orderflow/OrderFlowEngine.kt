@@ -260,11 +260,11 @@ class OrderFlowEngine {
         candles.forEachIndexed { i, c -> index[c.openTime] = i }
 
         for (i in 0 until aggs.length()) {
-            val a = aggs.getJSONArray(i)
-            val price = a.getDouble(1)
-            val qty = a.getDouble(2)
-            val time = a.getLong(4)
-            val maker = a.getBoolean(6)
+            val a = aggs.getJSONObject(i)
+            val price = a.getDouble("p")
+            val qty = a.getDouble("q")
+            val time = a.getLong("T")
+            val maker = a.getBoolean("m")
             val signed = if (maker) -qty else qty
             val minute = time / 60000L * 60000L
             val ci = index[minute]
