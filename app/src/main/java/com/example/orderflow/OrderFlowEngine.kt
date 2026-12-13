@@ -219,25 +219,26 @@ class OrderFlowEngine {
     }
 
     private fun loadSeed(klines: JSONArray, aggs: JSONArray, depth: JSONObject) {
-        var min = Double.MAX_VALUE
-        var max = -Double.MAX_VALUE
+        var low = Double.MAX_VALUE
+        var high = -Double.MAX_VALUE
         for (i in 0 until klines.length()) {
             val k = klines.getJSONArray(i)
-            min = min(min, k.getDouble(3))
-            max = max(max, k.getDouble(2))
+            if (k.getDouble(3) < low) low = k.getDouble(3)
+            if (k.getDouble(2) > high) high = k.getDouble(2)
         }
         for (i in 0 until aggs.length()) {
             val a = aggs.getJSONArray(i)
-            min = min(min, a.getDouble(1))
-            max = max(max, a.getDouble(1))
+            val p = a.getDouble(1)
+            if (p < low) low = p
+            if (p > high) high = p
         }
-        if (max <= min) {
-            min -= 1.0
-            max += 1.0
+        if (high <= low) {
+            low -= 1.0
+            high += 1.0
         }
-        val pad = (max - min) * 0.05
-        bandMin = min - pad
-        bandSpan = (max - min + pad * 2.0) / BANDS
+        val pad = (high - low) * 0.05
+        bandMin = low - pad
+        bandSpan = (high - low + pad * 2.0) / BANDS
 
         candles.clear()
         for (i in 0 until klines.length()) {
@@ -339,9 +340,9 @@ class OrderFlowEngine {
 
     private fun buildWalls(list: List<Level>, side: String): List<Wall> {
         if (list.size < 3) return emptyList()
-        val avg = list.average()
-        if (avg <= 0.0) return emptyList()
-        val total = list.sum().coerceAtLeast(1e-12)
+        val total = list.sumOf { it.qty }
+        if (total <= 0.0) return emptyList()
+        val avg = total / list.size
         var cum = 0.0
         val out = mutableListOf<Wall>()
         for (lvl in list) {
